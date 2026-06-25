@@ -1,0 +1,1014 @@
+openapi: 3.0.0
+info:
+  title: Plateforme Académique Aube Nouvelle API
+  version: 2.0.0
+  description: API REST de la plateforme académique numérique basée sur une architecture Microservices
+servers:
+  - url: http://localhost:3000
+    description: API Gateway Locale
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          example: admin@auben.bf
+        password:
+          type: string
+          format: password
+          example: admin123
+    LoginResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          type: object
+          properties:
+            id:
+              type: string
+            nom:
+              type: string
+            prenom:
+              type: string
+            role:
+              type: string
+    Etudiant:
+      type: object
+      properties:
+        _id:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+        nom:
+          type: string
+        prenom:
+          type: string
+        matricule:
+          type: string
+    EtudiantInput:
+      type: object
+      required: [email, password, nom, prenom, matricule]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+        nom:
+          type: string
+        prenom:
+          type: string
+        matricule:
+          type: string
+    Enseignant:
+      type: object
+      properties:
+        _id:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+        nom:
+          type: string
+        prenom:
+          type: string
+        matricule:
+          type: string
+    EnseignantInput:
+      type: object
+      required: [email, password, nom, prenom]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+        nom:
+          type: string
+        prenom:
+          type: string
+        matricule:
+          type: string
+    UE:
+      type: object
+      properties:
+        _id:
+          type: string
+        titre:
+          type: string
+        code:
+          type: string
+        credits:
+          type: number
+    UEInput:
+      type: object
+      required: [titre, code, credits]
+      properties:
+        titre:
+          type: string
+        code:
+          type: string
+        credits:
+          type: number
+    Cours:
+      type: object
+      properties:
+        _id:
+          type: string
+        titre:
+          type: string
+        description:
+          type: string
+        enseignantId:
+          type: string
+        ueId:
+          type: string
+    CoursInput:
+      type: object
+      required: [titre, enseignantId, ueId]
+      properties:
+        titre:
+          type: string
+        description:
+          type: string
+        enseignantId:
+          type: string
+        ueId:
+          type: string
+    Inscription:
+      type: object
+      properties:
+        _id:
+          type: string
+        etudiantId:
+          type: string
+        coursId:
+          type: string
+        dateInscription:
+          type: string
+          format: date-time
+        status:
+          type: string
+    InscriptionInput:
+      type: object
+      required: [coursId]
+      properties:
+        coursId:
+          type: string
+    Note:
+      type: object
+      properties:
+        _id:
+          type: string
+        etudiantId:
+          type: string
+        ueId:
+          type: string
+        valeur:
+          type: number
+        enseignantId:
+          type: string
+    NoteInput:
+      type: object
+      required: [ueId, valeur]
+      properties:
+        ueId:
+          type: string
+        valeur:
+          type: number
+    Paiement:
+      type: object
+      properties:
+        _id:
+          type: string
+        etudiantId:
+          type: string
+        montant:
+          type: number
+        devise:
+          type: string
+        methode:
+          type: string
+        statut:
+          type: string
+        referenceExterne:
+          type: string
+    PaiementInput:
+      type: object
+      required: [montant, methode]
+      properties:
+        montant:
+          type: number
+        methode:
+          type: string
+          enum: [Orange Money, Moov Money, Carte]
+    Notification:
+      type: object
+      properties:
+        _id:
+          type: string
+        etudiantId:
+          type: string
+        message:
+          type: string
+        lue:
+          type: boolean
+    NotificationInput:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+security:
+  - bearerAuth: []
+
+paths:
+  # ==================== AUTH ====================
+  /auth/login:
+    post:
+      tags: [Authentification]
+      summary: Connexion
+      description: Authentification et récupération d'un token JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Connexion réussie
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '401':
+          description: Identifiants invalides
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  # ==================== ÉTUDIANTS ====================
+  /etudiants:
+    get:
+      tags: [Étudiants]
+      summary: Lister les étudiants
+      responses:
+        '200':
+          description: Liste des étudiants
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Etudiant'
+        '204':
+          description: Aucun étudiant
+    post:
+      tags: [Étudiants]
+      summary: Créer un étudiant (Admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EtudiantInput'
+      responses:
+        '201':
+          description: Étudiant créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Etudiant'
+        '400':
+          description: Données invalides
+        '409':
+          description: Email ou matricule existant
+
+  /etudiants/{id}:
+    get:
+      tags: [Étudiants]
+      summary: Obtenir un étudiant par ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Étudiant trouvé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Etudiant'
+        '404':
+          description: Étudiant introuvable
+    put:
+      tags: [Étudiants]
+      summary: Mettre à jour un étudiant (Admin)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EtudiantInput'
+      responses:
+        '200':
+          description: Étudiant mis à jour
+        '400':
+          description: Données invalides
+        '404':
+          description: Étudiant introuvable
+    patch:
+      tags: [Étudiants]
+      summary: Modification partielle (Admin ou étudiant concerné)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Étudiant mis à jour
+        '403':
+          description: Accès interdit
+        '404':
+          description: Étudiant introuvable
+    delete:
+      tags: [Étudiants]
+      summary: Supprimer un étudiant (Admin)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Supprimé
+        '404':
+          description: Étudiant introuvable
+
+  # ==================== ENSEIGNANTS ====================
+  /enseignants:
+    get:
+      tags: [Enseignants]
+      summary: Lister les enseignants
+      responses:
+        '200':
+          description: Liste des enseignants
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Enseignant'
+        '204':
+          description: Aucun enseignant
+    post:
+      tags: [Enseignants]
+      summary: Créer un enseignant (Admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnseignantInput'
+      responses:
+        '201':
+          description: Enseignant créé
+        '400':
+          description: Données invalides ou email existant
+
+  /enseignants/{id}:
+    get:
+      tags: [Enseignants]
+      summary: Obtenir un enseignant par ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Enseignant trouvé
+        '404':
+          description: Enseignant introuvable
+
+  /enseignants/{id}/cours:
+    get:
+      tags: [Enseignants]
+      summary: Obtenir les cours d'un enseignant
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Cours de l'enseignant
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Cours'
+        '404':
+          description: Enseignant introuvable
+
+  # ==================== UEs ====================
+  /ue:
+    get:
+      tags: [Unités d'Enseignement]
+      summary: Lister les UEs
+      responses:
+        '200':
+          description: Liste des UEs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UE'
+        '204':
+          description: Aucune UE
+    post:
+      tags: [Unités d'Enseignement]
+      summary: Créer une UE (Admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UEInput'
+      responses:
+        '201':
+          description: UE créée
+        '400':
+          description: Données invalides
+
+  /ue/{id}:
+    get:
+      tags: [Unités d'Enseignement]
+      summary: Obtenir une UE par ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: UE trouvée
+        '404':
+          description: UE introuvable
+    put:
+      tags: [Unités d'Enseignement]
+      summary: Mettre à jour une UE (Admin)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UEInput'
+      responses:
+        '200':
+          description: UE mise à jour
+        '404':
+          description: UE introuvable
+    delete:
+      tags: [Unités d'Enseignement]
+      summary: Supprimer une UE (Admin)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Supprimée
+        '404':
+          description: UE introuvable
+
+  /ue/{id}/cours:
+    get:
+      tags: [Unités d'Enseignement]
+      summary: Obtenir les cours d'une UE
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Cours de l'UE
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Cours'
+
+  # ==================== COURS ====================
+  /cours:
+    get:
+      tags: [Cours]
+      summary: Lister les cours
+      parameters:
+        - in: query
+          name: enseignantId
+          schema:
+            type: string
+          description: Filtrer par enseignant
+      responses:
+        '200':
+          description: Liste des cours
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Cours'
+        '204':
+          description: Aucun cours
+    post:
+      tags: [Cours]
+      summary: Créer un cours (Admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CoursInput'
+      responses:
+        '201':
+          description: Cours créé
+        '400':
+          description: Données invalides
+
+  /cours/{id}:
+    get:
+      tags: [Cours]
+      summary: Obtenir un cours par ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Cours trouvé
+        '404':
+          description: Cours introuvable
+    put:
+      tags: [Cours]
+      summary: Mettre à jour un cours (Admin)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CoursInput'
+      responses:
+        '200':
+          description: Cours mis à jour
+        '404':
+          description: Cours introuvable
+    delete:
+      tags: [Cours]
+      summary: Supprimer un cours (Admin)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Supprimé
+        '404':
+          description: Cours introuvable
+        '409':
+          description: Inscriptions actives, suppression impossible
+
+  # ==================== INSCRIPTIONS ====================
+  /etudiants/{id}/inscriptions:
+    get:
+      tags: [Inscriptions]
+      summary: Lister les inscriptions d'un étudiant
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Liste des inscriptions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Inscription'
+        '404':
+          description: Aucune inscription
+    post:
+      tags: [Inscriptions]
+      summary: Inscrire un étudiant à un cours
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InscriptionInput'
+      responses:
+        '201':
+          description: Inscription créée
+        '400':
+          description: Données invalides
+        '403':
+          description: Accès interdit
+        '409':
+          description: Déjà inscrit
+
+  /etudiants/{id}/inscriptions/{insId}:
+    get:
+      tags: [Inscriptions]
+      summary: Obtenir une inscription spécifique
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: insId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Inscription trouvée
+        '404':
+          description: Inscription introuvable
+    delete:
+      tags: [Inscriptions]
+      summary: Annuler une inscription
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: insId
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Inscription annulée
+        '404':
+          description: Inscription introuvable
+
+  # ==================== NOTES ====================
+  /etudiants/{id}/notes:
+    get:
+      tags: [Notes]
+      summary: Obtenir les notes d'un étudiant
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Notes de l'étudiant
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Note'
+        '404':
+          description: Aucune note
+    post:
+      tags: [Notes]
+      summary: Saisir une note (Enseignant/Admin)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteInput'
+      responses:
+        '201':
+          description: Note créée
+        '400':
+          description: Données invalides
+        '403':
+          description: Accès interdit
+
+  /etudiants/{id}/notes/{ueId}:
+    get:
+      tags: [Notes]
+      summary: Obtenir la note d'un étudiant pour une UE spécifique
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: ueId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Note trouvée
+        '404':
+          description: Note introuvable
+    put:
+      tags: [Notes]
+      summary: Modifier une note (Enseignant/Admin)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: ueId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                valeur:
+                  type: number
+      responses:
+        '200':
+          description: Note mise à jour
+        '404':
+          description: Note introuvable
+    delete:
+      tags: [Notes]
+      summary: Supprimer une note (Enseignant/Admin)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: ueId
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Note supprimée
+        '404':
+          description: Note introuvable
+
+  # ==================== PAIEMENTS ====================
+  /etudiants/{id}/paiements:
+    get:
+      tags: [Paiements]
+      summary: Lister les paiements d'un étudiant
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Liste des paiements
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Paiement'
+        '404':
+          description: Aucun paiement
+    post:
+      tags: [Paiements]
+      summary: Effectuer un paiement (Mobile Money)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaiementInput'
+      responses:
+        '201':
+          description: Paiement validé
+        '400':
+          description: Données invalides
+        '402':
+          description: Solde insuffisant
+        '502':
+          description: Erreur passerelle
+
+  /paiements/{id}:
+    get:
+      tags: [Paiements]
+      summary: Obtenir les détails d'un paiement
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Détails du paiement
+        '404':
+          description: Paiement introuvable
+
+  /paiements/{id}/statut:
+    get:
+      tags: [Paiements]
+      summary: Vérifier le statut d'un paiement
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Statut du paiement
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statut:
+                    type: string
+
+  # ==================== NOTIFICATIONS ====================
+  /etudiants/{id}/notifications:
+    get:
+      tags: [Notifications]
+      summary: Lister les notifications d'un étudiant
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Liste des notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Notification'
+        '204':
+          description: Aucune notification
+    post:
+      tags: [Notifications]
+      summary: Envoyer une notification (Interne/Admin)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationInput'
+      responses:
+        '201':
+          description: Notification créée
+        '400':
+          description: Données invalides
+
+  /notifications/{id}:
+    get:
+      tags: [Notifications]
+      summary: Obtenir une notification par ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Notification trouvée
+        '404':
+          description: Notification introuvable
+    put:
+      tags: [Notifications]
+      summary: Marquer une notification comme lue
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Notification mise à jour
+        '404':
+          description: Notification introuvable
+    delete:
+      tags: [Notifications]
+      summary: Supprimer une notification
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Notification supprimée
+        '404':
+          description: Notification introuvable

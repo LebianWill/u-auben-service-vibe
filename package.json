@@ -1,0 +1,14 @@
+{
+  "name": "u-auben-service-vibe",
+  "version": "1.0.0",
+  "description": "Plateforme Academique",
+  "scripts": {
+    "start": "concurrently \"npm run start --prefix api-gateway\" \"npm run start --prefix user-service\" \"npm run start --prefix course-service\" \"npm run start --prefix enrollment-service\" \"npm run start --prefix grading-service\" \"npm run start --prefix billing-service\" \"npm run start --prefix notification-service\"",
+    "dev": "concurrently \"npm run dev --prefix api-gateway\" \"npm run dev --prefix user-service\" \"npm run dev --prefix course-service\" \"npm run dev --prefix enrollment-service\" \"npm run dev --prefix grading-service\" \"npm run dev --prefix billing-service\" \"npm run dev --prefix notification-service\""
+  },
+  "devDependencies": {
+    "bcryptjs": "^3.0.3",
+    "concurrently": "^8.0.0",
+    "mongoose": "^9.7.2"
+  }
+}

@@ -1,0 +1,87 @@
+# For local development only.
+# In production/Kubernetes, MongoDB runs as a StatefulSet with secrets,
+# and host port mapping is removed (containers communicate via internal network).
+services:
+  mongo-user:
+    image: mongo:7.0
+    container_name: mongo-user
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-user-data:/data/db
+    networks:
+      - app-network
+
+  mongo-course:
+    image: mongo:7.0
+    container_name: mongo-course
+    restart: unless-stopped
+    ports:
+      - "27018:27017"
+    volumes:
+      - mongo-course-data:/data/db
+    networks:
+      - app-network
+
+  mongo-enrollment:
+    image: mongo:7.0
+    container_name: mongo-enrollment
+    restart: unless-stopped
+    ports:
+      - "27019:27017"
+    volumes:
+      - mongo-enrollment-data:/data/db
+    networks:
+      - app-network
+
+  mongo-grading:
+    image: mongo:7.0
+    container_name: mongo-grading
+    restart: unless-stopped
+    ports:
+      - "27020:27017"
+    volumes:
+      - mongo-grading-data:/data/db
+    networks:
+      - app-network
+
+  mongo-billing:
+    image: mongo:7.0
+    container_name: mongo-billing
+    restart: unless-stopped
+    ports:
+      - "27021:27017"
+    volumes:
+      - mongo-billing-data:/data/db
+    networks:
+      - app-network
+
+  mongo-notification:
+    image: mongo:7.0
+    container_name: mongo-notification
+    restart: unless-stopped
+    ports:
+      - "27022:27017"
+    volumes:
+      - mongo-notification-data:/data/db
+    networks:
+      - app-network
+
+  # TODO: Add application service definitions for K8s deployment:
+  #   api-gateway:    build ./api-gateway, port 3000
+  #   user-service:   build ./user-service, port 3001
+  #   course-service:  build ./course-service, port 3002
+  #   ... etc
+
+volumes:
+  mongo-user-data:
+  mongo-course-data:
+  mongo-enrollment-data:
+  mongo-grading-data:
+  mongo-billing-data:
+  mongo-notification-data:
+
+networks:
+  app-network:
+    driver: bridge
